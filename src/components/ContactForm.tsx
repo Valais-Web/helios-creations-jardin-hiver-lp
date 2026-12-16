@@ -53,17 +53,21 @@ const ContactForm = () => {
         ...formData
       };
 
-      await fetch("/", {
+      const response = await fetch("/", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: encode(netlifyFormData)
       });
+      // Sans ce contrôle, un refus de Netlify afficherait quand même le message de succès.
+      if (!response.ok) throw new Error(`Netlify Forms a répondu ${response.status}`);
 
       // 2. DataLayer push (for GTM etc)
       if (typeof window !== 'undefined') {
         if (!window.dataLayer) window.dataLayer = [];
+        // Event dédié (2026-12-16). `form_submit` est aussi émis automatiquement par la balise
+        // Google à chaque tentative d'envoi, ce qui faussait les conversions.
         window.dataLayer.push({
-          event: 'form_submit',
+          event: 'lp_form_success',
           form_name: 'contact',
           form_data: { ...formData }
         });
